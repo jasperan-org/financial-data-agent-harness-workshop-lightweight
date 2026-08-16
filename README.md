@@ -2,7 +2,7 @@
 
 **Build a memory-aware financial data agent on Oracle AI Database 26ai — a Meridian Bank AML analyst — then see it running in a real chat UI.**
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/your-org/financial-data-agent-harness-workshop)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/jasperan-org/financial-data-agent-harness-workshop)
 
 ---
 
