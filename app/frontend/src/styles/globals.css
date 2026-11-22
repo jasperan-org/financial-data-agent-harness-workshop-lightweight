@@ -9,79 +9,82 @@
   }
 
   body {
-    background-color: #0a0a0a;
-    color: #f5f5f5;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: #141415;
+    color: #ededed;
+    font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-feature-settings: "tnum";
     -webkit-font-smoothing: antialiased;
   }
 
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  /* One stroke weight for every lucide icon. */
+  .lucide { stroke-width: 1.5; }
+
+  :focus-visible {
+    outline: 2px solid rgba(237, 237, 237, 0.48);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: #3a3a3a; }
+  ::-webkit-scrollbar-thumb { background: #2a2a2d; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3a3a3e; }
 }
 
 @layer components {
-  .glow-border {
-    border: 1px solid rgba(255, 255, 255, 0.06);
-  }
-  .pane {
-    @apply bg-bg-panel rounded-lg overflow-hidden;
+  /* Small keycap for keyboard hints. */
+  .kbd {
+    @apply inline-flex items-center h-5 px-1.5 rounded font-mono text-[11px] text-text-secondary bg-bg-elev border border-line;
   }
 }
 
-/* Markdown */
+/* Markdown in assistant answers */
 .prose-msg {
   font-size: 14px;
-  line-height: 1.55;
+  line-height: 1.6;
 }
-.prose-msg p { margin: 0.4em 0; }
+.prose-msg p { margin: 8px 0; }
 .prose-msg pre {
-  background: #0d0d0d;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  padding: 0.6em 0.8em;
-  border-radius: 6px;
+  background: #0f0f10;
+  border: 1px solid rgba(237, 237, 237, 0.08);
+  padding: 12px 16px;
+  border-radius: 8px;
   overflow-x: auto;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .prose-msg code {
-  background: rgba(255, 255, 255, 0.06);
-  padding: 0.1em 0.35em;
-  border-radius: 3px;
-  font-size: 12.5px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  background: rgba(237, 237, 237, 0.06);
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 12px;
 }
 .prose-msg pre code { background: transparent; padding: 0; }
 .prose-msg table {
   border-collapse: collapse;
-  margin: 0.6em 0;
+  margin: 12px 0;
+  font-variant-numeric: tabular-nums;
 }
 .prose-msg th, .prose-msg td {
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 0.3em 0.7em;
+  border: 1px solid rgba(237, 237, 237, 0.08);
+  padding: 4px 12px;
 }
-.prose-msg th { background: rgba(255, 255, 255, 0.04); }
-.prose-msg ul, .prose-msg ol { padding-left: 1.4em; margin: 0.4em 0; }
-.prose-msg li { margin: 0.15em 0; }
-.prose-msg h1, .prose-msg h2, .prose-msg h3 { margin: 0.6em 0 0.3em; font-weight: 600; }
-.prose-msg a { color: #06d6a0; text-decoration: underline; }
+.prose-msg th { background: rgba(237, 237, 237, 0.04); font-weight: 500; text-align: left; }
+.prose-msg ul, .prose-msg ol { padding-left: 20px; margin: 8px 0; }
+.prose-msg li { margin: 4px 0; }
+.prose-msg h1, .prose-msg h2, .prose-msg h3 { margin: 16px 0 8px; font-weight: 500; }
+.prose-msg strong { font-weight: 600; }
+.prose-msg a { color: #ededed; text-decoration: underline; text-underline-offset: 2px; }
 
-/* DataExplorer tab pulse — fired when the agent reads, scans, or writes a
-   table during a turn. Three colour variants matching the action chip. */
-@keyframes pulse-read {
-  0%   { box-shadow: inset 0 0 0 0 rgba(17, 138, 178, 0.0);  background-color: rgba(17, 138, 178, 0.0); }
-  20%  { box-shadow: inset 0 0 0 1px rgba(17, 138, 178, 0.6); background-color: rgba(17, 138, 178, 0.18); }
-  100% { box-shadow: inset 0 0 0 0 rgba(17, 138, 178, 0.0);  background-color: rgba(17, 138, 178, 0.0); }
+/* DataExplorer tab pulse: fires once when the agent reads, scans or writes a
+   table during a turn. The tab's own action label says which. */
+@keyframes table-touched {
+  0%   { box-shadow: inset 0 -2px 0 0 rgba(237, 237, 237, 0);    background-color: rgba(237, 237, 237, 0); }
+  20%  { box-shadow: inset 0 -2px 0 0 rgba(237, 237, 237, 0.6);  background-color: rgba(237, 237, 237, 0.08); }
+  100% { box-shadow: inset 0 -2px 0 0 rgba(237, 237, 237, 0);    background-color: rgba(237, 237, 237, 0); }
 }
-@keyframes pulse-scan {
-  0%   { box-shadow: inset 0 0 0 0 rgba(6, 214, 160, 0.0);   background-color: rgba(6, 214, 160, 0.0); }
-  20%  { box-shadow: inset 0 0 0 1px rgba(6, 214, 160, 0.6);  background-color: rgba(6, 214, 160, 0.18); }
-  100% { box-shadow: inset 0 0 0 0 rgba(6, 214, 160, 0.0);   background-color: rgba(6, 214, 160, 0.0); }
+.data-explorer-pulse { animation: table-touched 3.5s cubic-bezier(0.22, 1, 0.36, 1) 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .data-explorer-pulse { animation: none; }
 }
-@keyframes pulse-write {
-  0%   { box-shadow: inset 0 0 0 0 rgba(255, 209, 102, 0.0); background-color: rgba(255, 209, 102, 0.0); }
-  20%  { box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.7); background-color: rgba(255, 209, 102, 0.18); }
-  100% { box-shadow: inset 0 0 0 0 rgba(255, 209, 102, 0.0); background-color: rgba(255, 209, 102, 0.0); }
-}
-.data-explorer-pulse-read  { animation: pulse-read  3.5s ease-out 1; }
-.data-explorer-pulse-scan  { animation: pulse-scan  3.5s ease-out 1; }
-.data-explorer-pulse-write { animation: pulse-write 3.5s ease-out 1; }

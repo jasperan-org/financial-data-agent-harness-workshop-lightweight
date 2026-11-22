@@ -4,27 +4,38 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Graphite ramp. The chrome stays grey; color lives in the trace,
+        // the context families and the globe.
         bg: {
-          base: "#0a0a0a",
-          panel: "#121212",
-          elev: "#1a1a1a",
+          deep: "#0f0f10",   // header, side panes, drawer bars
+          base: "#141415",   // chat column, page
+          panel: "#19191b",  // cards
+          elev: "#232325",   // inputs, active rows, raised controls
         },
         text: {
-          primary: "#f5f5f5",
-          accent: "#e0e0e0",
-          secondary: "#888",
-          muted: "#555",
+          primary: "#ededed",
+          secondary: "#a1a1a6",
+          muted: "#85858b",
         },
-        accent: {
-          oracle: "#f80000",
-          tool: "#ffd166",
-          memory: "#06d6a0",
-          skill: "#118ab2",
-          sql: "#ef476f",
+        line: "rgba(237, 237, 237, 0.08)",
+        // Oracle red is the brand mark only.
+        brand: "#f80000",
+        danger: "#e5484d",
+        positive: "#4cc38a",
+        // Context families: one hue per kind of thing that enters the prompt.
+        // Used as small dots in the trace and the memory pane, never on chrome.
+        family: {
+          tool: "#c9a45c",
+          memory: "#5fae94",
+          skill: "#7a9cc6",
         },
       },
       fontFamily: {
-        mono: ["JetBrains Mono", "Menlo", "Monaco", "Consolas", "monospace"],
+        sans: ['"IBM Plex Sans"', "-apple-system", "BlinkMacSystemFont", '"Segoe UI"', "sans-serif"],
+        mono: ['"IBM Plex Mono"', "ui-monospace", "Menlo", "Consolas", "monospace"],
+      },
+      transitionTimingFunction: {
+        out: "cubic-bezier(0.22, 1, 0.36, 1)",
       },
     },
   },

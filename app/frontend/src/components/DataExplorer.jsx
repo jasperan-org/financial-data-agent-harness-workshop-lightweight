@@ -1,90 +1,36 @@
-import { useState, useRef, useEffect } from "react";
-import { ChevronUp, ChevronDown, RefreshCw, Search, Database, Table2, Radar } from "lucide-react";
+import { useRef, useState } from "react";
+import { ChevronUp, ChevronDown, RefreshCw, Search, Database, Table2, Radar, GripHorizontal } from "lucide-react";
 import { useTables } from "../hooks/useTables";
 
-// Palantir-ish color palette for column types & schema badges
-const TYPE_COLORS = {
-  NUMBER:    "text-accent-tool",
-  VARCHAR2:  "text-text-accent",
-  CHAR:      "text-text-accent",
-  CLOB:      "text-accent-skill",
-  DATE:      "text-accent-memory",
-  TIMESTAMP: "text-accent-memory",
-  "TIMESTAMP(6)": "text-accent-memory",
-  JSON:      "text-accent-skill",
-  VECTOR:    "text-accent-vector || text-accent-skill",
-  SDO_GEOMETRY: "text-accent-oracle",
-  RAW:       "text-text-secondary",
-  BLOB:      "text-text-secondary",
-};
+const ACTION_LABEL = { scan: "scan", write: "write", read: "read" };
 
-const STATUS_PILL_COLORS = {
-  ACTIVE:        "bg-accent-memory/20 text-accent-memory",
-  DELAYED:       "bg-accent-tool/20 text-accent-tool",
-  COMPLETED:     "bg-text-secondary/20 text-text-secondary",
-  SCHEDULED:     "bg-accent-skill/20 text-accent-skill",
-  CANCELLED:     "bg-accent-sql/20 text-accent-sql",
-  IN_TRANSIT:    "bg-accent-skill/20 text-accent-skill",
-  LOADED:        "bg-accent-memory/20 text-accent-memory",
-  DISCHARGED:    "bg-text-secondary/20 text-text-secondary",
-  CUSTOMS_HOLD:  "bg-accent-sql/20 text-accent-sql",
-  PACIFIC:       "bg-accent-skill/20 text-accent-skill",
-  ATLANTIC:      "bg-accent-memory/20 text-accent-memory",
-  INDIAN:        "bg-accent-tool/20 text-accent-tool",
-  MEDITERRANEAN: "bg-accent-oracle/20 text-accent-oracle",
-};
-
-function Pill({ value }) {
-  const cls = STATUS_PILL_COLORS[value];
-  if (!cls) return <span className="font-mono text-text-accent">{value}</span>;
-  return (
-    <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-mono ${cls}`}>
-      {value}
-    </span>
-  );
-}
-
-function renderCell(value, colName, colType) {
+function renderCell(value) {
   if (value === null || value === undefined) {
-    return <span className="text-text-muted/50 italic">null</span>;
+    return <span className="text-text-muted">null</span>;
   }
   if (value === "[REDACTED]") {
     return (
-      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-accent-sql/15 text-accent-sql"
-            title="masked by current identity's column policy">
-        [REDACTED]
+      <span className="text-danger" title="Masked by the current identity's column policy">
+        redacted
       </span>
     );
   }
-  // Status / region columns get pills
-  if (
-    typeof value === "string" &&
-    (colName.endsWith("STATUS") || colName.endsWith("REGION") ||
-     colName.endsWith("TYPE") || colName.endsWith("SEGMENT"))
-  ) {
-    return <Pill value={value} />;
-  }
-  // POINT(lon, lat)
-  if (typeof value === "string" && value.startsWith("POINT(")) {
-    return <span className="font-mono text-accent-oracle">{value}</span>;
-  }
-  // Numbers right-aligned
   if (typeof value === "number") {
     return (
-      <span className="font-mono text-accent-tool">
-        {Number.isInteger(value) ? value : value.toFixed(4)}
+      <span className="text-text-primary">
+        {Number.isInteger(value) ? value.toLocaleString("en-US") : value.toFixed(4)}
       </span>
     );
   }
   // Truncate long strings (CLOB previews)
   if (typeof value === "string" && value.length > 80) {
     return (
-      <span title={value} className="text-text-accent">
+      <span title={value} className="text-text-secondary">
         {value.slice(0, 80)}…
       </span>
     );
   }
-  return <span className="text-text-accent">{String(value)}</span>;
+  return <span className="text-text-secondary">{String(value)}</span>;
 }
 
 export default function DataExplorer({ identityId, touched = {} }) {
@@ -122,139 +68,134 @@ export default function DataExplorer({ identityId, touched = {} }) {
     e.preventDefault();
   };
 
+  const active = tables.active;
+  const scan = tables.scanState;
+
   return (
-    <section className="border-t border-white/5 bg-bg-base">
-      {/* Toggle bar — always visible */}
-      <div className="h-9 flex items-center px-3 gap-3 border-b border-white/5 bg-bg-panel">
+    <section className="border-t border-line bg-bg-base">
+      {/* Toggle bar, always visible */}
+      <div className="h-10 flex items-center px-4 gap-3 bg-bg-deep">
         <button
           onClick={() => setOpen(!open)}
-          className="flex items-center gap-1.5 text-xs text-text-secondary hover:text-text-primary"
+          aria-expanded={open}
+          className="flex items-center gap-2 text-[13px] text-text-secondary hover:text-text-primary transition-colors duration-150 ease-out"
         >
-          {open ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
-          <Database size={12} className="text-accent-oracle" />
-          <span className="uppercase tracking-wider">Data Explorer</span>
+          {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+          <Database size={14} className="text-text-muted" />
+          Data explorer
         </button>
-        <span className="text-[10px] text-text-muted">
-          {tables.tables.length} tables · {tables.active ? `${tables.active.schema}.${tables.active.name}` : "—"}
+        <span className="font-mono text-[11px] text-text-muted tabular-nums truncate">
+          {tables.tables.length} tables{active ? ` · ${active.schema}.${active.name}` : ""}
         </span>
         {open && (
           <>
-            {/* Scan summary feedback (right-aligns with the buttons) */}
-            {tables.scanState.status === "running" && (
-              <span className="ml-auto text-[10px] text-text-muted italic">scanning...</span>
+            {scan.status === "running" && (
+              <span className="ml-auto text-xs text-text-muted">Scanning</span>
             )}
-            {tables.scanState.status === "done" && tables.scanState.summary && (
-              <span className="ml-auto text-[10px] font-mono text-accent-memory">
-                scanned {tables.scanState.summary.owner}: +{tables.scanState.summary.new} new ·
-                ~{tables.scanState.summary.updated} updated · {tables.scanState.summary.skipped} skipped
+            {scan.status === "done" && scan.summary && (
+              <span className="ml-auto font-mono text-[11px] text-text-secondary tabular-nums">
+                scanned {scan.summary.owner} · {scan.summary.new} new · {scan.summary.updated} updated ·{" "}
+                {scan.summary.skipped} skipped
               </span>
             )}
-            {tables.scanState.status === "error" && (
-              <span className="ml-auto text-[10px] font-mono text-accent-sql">
-                scan error: {String(tables.scanState.error).slice(0, 60)}
+            {scan.status === "error" && (
+              <span className="ml-auto font-mono text-[11px] text-danger truncate">
+                scan error: {String(scan.error).slice(0, 60)}
               </span>
             )}
-            {tables.scanState.status === "idle" && <span className="ml-auto" />}
+            {scan.status === "idle" && <span className="ml-auto" />}
 
-            {/* Scan button — scans the active tab's schema into OAMP */}
+            {/* Scans the active tab's schema into OAMP */}
             <button
-              onClick={() => tables.scan(tables.active?.schema)}
-              disabled={!tables.active || tables.scanState.status === "running"}
-              className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded border border-white/5 text-text-secondary hover:text-text-primary hover:border-accent-memory/40 disabled:opacity-40"
+              onClick={() => tables.scan(active?.schema)}
+              disabled={!active || scan.status === "running"}
+              className="flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-xs text-text-primary bg-bg-elev border border-line hover:bg-[#2a2a2d] disabled:opacity-40 transition-colors duration-150 ease-out"
               title={
-                tables.active
-                  ? `Run the schema scanner against ${tables.active.schema} and write facts to OAMP`
-                  : "select a table first"
+                active
+                  ? `Run the schema scanner against ${active.schema} and write facts to OAMP`
+                  : "Select a table first"
               }
             >
-              <Radar size={11} className="text-accent-memory" />
-              <span>scan {tables.active ? tables.active.schema : "—"}</span>
+              <Radar size={14} className="text-text-muted" />
+              Scan {active ? active.schema : "schema"}
             </button>
 
-            {/* Drag handle to resize from this bar */}
             <button
               onMouseDown={onMouseDown}
-              className="text-[10px] text-text-muted hover:text-text-secondary cursor-ns-resize"
-              title="drag to resize"
+              className="p-1 text-text-muted hover:text-text-secondary cursor-ns-resize transition-colors duration-150 ease-out"
+              title="Drag to resize"
+              aria-label="Resize"
             >
-              ═
+              <GripHorizontal size={14} />
             </button>
             <button
               onClick={tables.refresh}
-              className="text-text-muted hover:text-text-primary"
-              title="refresh"
+              className="p-1 text-text-muted hover:text-text-primary transition-colors duration-150 ease-out"
+              title="Refresh"
+              aria-label="Refresh"
             >
-              <RefreshCw size={12} />
+              <RefreshCw size={14} />
             </button>
           </>
         )}
       </div>
 
       {open && (
-        <div className="flex flex-col" style={{ height }}>
-          {/* Table tabs row */}
-          <div className="border-b border-white/5 bg-bg-panel/60 overflow-x-auto whitespace-nowrap">
+        <div className="flex flex-col border-t border-line" style={{ height }}>
+          {/* Table tabs */}
+          <div className="border-b border-line bg-bg-deep overflow-x-auto whitespace-nowrap">
             {tables.tables.map((t) => {
-              const isActive = tables.active && t.schema === tables.active.schema && t.name === tables.active.name;
+              const isActive = active && t.schema === active.schema && t.name === active.name;
               const forbidden = t.forbidden;
               const touch = matchTouched(t.schema, t.name);
-              const pulseClass = touch
-                ? touch.action === "scan"
-                  ? "data-explorer-pulse-scan"
-                  : touch.action === "write"
-                    ? "data-explorer-pulse-write"
-                    : "data-explorer-pulse-read"
-                : "";
               return (
                 <button
                   key={`${t.schema}.${t.name}`}
                   onClick={() => tables.setActive(t)}
-                  className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-mono border-r border-white/5 hover:bg-white/[0.02] ${
-                    isActive ? "bg-white/[0.05] text-text-primary" : "text-text-secondary"
-                  } ${forbidden ? "opacity-60" : ""} ${pulseClass}`}
+                  className={`relative inline-flex items-center gap-2 h-9 px-3 font-mono text-[11px] border-r border-line transition-colors duration-150 ease-out ${
+                    isActive
+                      ? "bg-bg-base text-text-primary shadow-[inset_0_-2px_0_#ededed]"
+                      : "text-text-secondary hover:bg-bg-panel"
+                  } ${forbidden ? "opacity-60" : ""} ${touch ? "data-explorer-pulse" : ""}`}
                   title={
                     touch
-                      ? `agent ${touch.action === "scan" ? "scanning" : touch.action === "write" ? "writing" : "reading"} this table`
+                      ? `Agent ${touch.action === "scan" ? "scanning" : touch.action === "write" ? "writing" : "reading"} this table`
                       : forbidden
-                        ? "forbidden by current identity"
+                        ? "Forbidden by the current identity"
                         : undefined
                   }
                 >
-                  <Table2 size={10} className={t.schema === "AGENT" ? "text-accent-memory" : "text-accent-oracle"} />
-                  <span className="text-text-muted">{t.schema}.</span>
-                  <span>{t.name}</span>
-                  <span className="text-[9px] text-text-muted/70">[{t.row_count ?? "?"}]</span>
+                  <Table2 size={14} className="text-text-muted" />
+                  <span>
+                    <span className="text-text-muted">{t.schema}.</span>
+                    {t.name}
+                  </span>
+                  <span className="text-text-muted tabular-nums">{t.row_count ?? "?"}</span>
                   {touch && (
-                    <span className={`text-[9px] px-1 rounded font-mono ${
-                      touch.action === "scan" ? "bg-accent-memory/30 text-accent-memory" :
-                      touch.action === "write" ? "bg-accent-tool/30 text-accent-tool" :
-                      "bg-accent-skill/30 text-accent-skill"
-                    }`}>
-                      {touch.action === "scan" ? "SCAN" : touch.action === "write" ? "WRITE" : "READ"}
-                    </span>
+                    <span className="text-text-primary">{ACTION_LABEL[touch.action] || "read"}</span>
                   )}
-                  {forbidden && (
-                    <span className="text-[9px] px-1 rounded bg-accent-sql/20 text-accent-sql">DENY</span>
-                  )}
+                  {forbidden && <span className="text-danger">deny</span>}
                 </button>
               );
             })}
           </div>
 
-          {/* Search bar */}
-          <div className="px-3 py-1.5 border-b border-white/5 bg-bg-panel/40 flex items-center gap-2">
-            <Search size={12} className="text-text-muted" />
+          {/* Filter */}
+          <div className="h-9 px-4 border-b border-line flex items-center gap-2">
+            <Search size={14} className="text-text-muted" />
             <input
               type="text"
-              placeholder="filter rows (case-insensitive substring across text columns)..."
+              placeholder="Filter rows"
+              aria-label="Filter rows across text columns"
               value={tables.search}
               onChange={(e) => tables.submitSearch(e.target.value)}
-              className="flex-1 bg-transparent text-[11px] font-mono text-text-primary placeholder:text-text-muted focus:outline-none"
+              className="flex-1 bg-transparent font-mono text-xs text-text-primary placeholder:text-text-muted focus:outline-none"
             />
-            {tables.loading && <span className="text-[10px] text-text-muted">loading...</span>}
+            {tables.loading && <span className="text-xs text-text-muted">Loading</span>}
             {tables.data && (
-              <span className="text-[10px] text-text-muted">
-                {tables.data.returned} / {tables.data.row_count} rows
+              <span className="font-mono text-[11px] text-text-muted tabular-nums">
+                {Number(tables.data.returned ?? 0).toLocaleString("en-US")} of{" "}
+                {Number(tables.data.row_count ?? 0).toLocaleString("en-US")} rows
               </span>
             )}
           </div>
@@ -262,61 +203,57 @@ export default function DataExplorer({ identityId, touched = {} }) {
           {/* Data grid */}
           <div className="flex-1 overflow-auto">
             {tables.error && (
-              <div className="px-3 py-2 text-xs text-accent-sql font-mono">
+              <div className="px-4 py-2 font-mono text-xs text-danger">
                 error: {tables.error}
               </div>
             )}
             {!tables.error && tables.data && (
-              <table className="text-[11px] font-mono w-full border-collapse">
-                <thead className="sticky top-0 bg-bg-panel border-b border-white/5">
-                  <tr>
-                    {tables.data.columns.map((c) => {
-                      const tcls = TYPE_COLORS[c.type] || "text-text-secondary";
-                      return (
-                        <th
-                          key={c.name}
-                          className="text-left px-3 py-1.5 font-semibold border-r border-white/5"
-                        >
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-text-primary">{c.name}</span>
-                            <span className={`text-[9px] ${tcls}`}>
-                              {c.type}{c.type === "VARCHAR2" && c.length ? `(${c.length})` : ""}
-                            </span>
-                            {c.masked && (
-                              <span className="text-[9px] px-1 rounded bg-accent-sql/20 text-accent-sql"
-                                title="redacted by current identity's column mask">
-                                MASKED
-                              </span>
-                            )}
-                          </div>
-                        </th>
-                      );
-                    })}
+              <table className="font-mono text-[11px] w-full border-collapse tabular-nums">
+                <thead className="sticky top-0 bg-bg-deep">
+                  <tr className="border-b border-line">
+                    {tables.data.columns.map((c) => (
+                      <th
+                        key={c.name}
+                        className="text-left px-3 h-8 font-medium border-r border-line whitespace-nowrap"
+                      >
+                        <span className="text-text-primary">{c.name}</span>
+                        <span className="ml-2 font-normal text-text-muted">
+                          {c.type?.toLowerCase()}{c.type === "VARCHAR2" && c.length ? `(${c.length})` : ""}
+                        </span>
+                        {c.masked && (
+                          <span
+                            className="ml-2 font-normal text-danger"
+                            title="Redacted by the current identity's column mask"
+                          >
+                            masked
+                          </span>
+                        )}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {tables.data.rows.map((row, i) => (
                     <tr
                       key={i}
-                      className="border-b border-white/[0.03] hover:bg-white/[0.03] transition-colors"
+                      className="border-b border-line hover:bg-bg-panel transition-colors duration-150 ease-out"
                     >
-                      {row.map((v, j) => {
-                        const c = tables.data.columns[j];
-                        return (
-                          <td
-                            key={j}
-                            className="px-3 py-1 border-r border-white/[0.03] align-top"
-                          >
-                            {renderCell(v, c.name, c.type)}
-                          </td>
-                        );
-                      })}
+                      {row.map((v, j) => (
+                        <td
+                          key={j}
+                          className={`px-3 py-1.5 border-r border-line align-top ${
+                            typeof v === "number" ? "text-right" : ""
+                          }`}
+                        >
+                          {renderCell(v)}
+                        </td>
+                      ))}
                     </tr>
                   ))}
                   {tables.data.rows.length === 0 && (
                     <tr>
-                      <td colSpan={tables.data.columns.length} className="px-3 py-4 text-center text-text-muted italic">
-                        no rows match the filter
+                      <td colSpan={tables.data.columns.length} className="px-3 py-4 text-center font-sans text-xs text-text-muted">
+                        No rows match the filter
                       </td>
                     </tr>
                   )}

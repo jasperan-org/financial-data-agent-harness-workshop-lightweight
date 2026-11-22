@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ShieldCheck, ChevronDown } from "lucide-react";
 
-const CLEARANCE_BADGE = {
-  EXECUTIVE: "bg-accent-tool/20 text-accent-tool",
-  STANDARD: "bg-accent-skill/20 text-accent-skill",
-};
+const TAG = "inline-flex items-center h-5 px-1.5 rounded font-mono text-[11px] border";
+const NEUTRAL_TAG = `${TAG} border-line text-text-secondary`;
+const DENY_TAG = `${TAG} border-danger/30 text-danger`;
 
 /**
  * Header dropdown that lets the user pick which persona ("identity") the app
@@ -39,30 +38,26 @@ export default function IdentitySelector({ identities, identityId, onChange }) {
     <div ref={wrapRef} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 text-xs px-2 py-1 rounded border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:border-accent-oracle/40"
-        title="Switch the active identity (persona). Affects data explorer + agent."
+        className="flex items-center gap-2 h-8 px-3 rounded-lg text-[13px] border border-line bg-bg-panel hover:bg-bg-elev transition-colors duration-150 ease-out"
+        title="Switch the active identity. Affects the data explorer and the agent"
       >
-        <ShieldCheck size={12} className="text-accent-oracle" />
-        <span className="text-text-muted">use as:</span>
-        <span className="font-mono text-text-primary">{current?.label || "—"}</span>
-        <ChevronDown size={11} className="text-text-muted" />
+        <ShieldCheck size={14} className="text-text-muted" />
+        <span className="text-text-muted">Acting as</span>
+        <span className="font-mono text-xs text-text-primary">{current?.label || "—"}</span>
+        <ChevronDown size={14} className="text-text-muted" />
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1 w-[360px] z-50 bg-bg-elev border border-white/10 rounded shadow-2xl">
-          <div className="px-3 py-2 border-b border-white/5 text-[10px] uppercase tracking-wider text-text-muted">
-            Acting identity
-          </div>
-          <ul>
+        <div className="absolute right-0 mt-2 w-[360px] z-50 bg-bg-panel border border-line rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.4)] p-1">
+          <div className="px-3 pt-2 pb-1 text-xs text-text-muted">Acting identity</div>
+          <ul className="space-y-0.5">
             {identities.map((id) => {
               const isActive = id.id === identityId;
-              const clearanceCls =
-                CLEARANCE_BADGE[id.clearance] || "bg-text-secondary/20 text-text-secondary";
               return (
                 <li
                   key={id.id}
-                  className={`px-3 py-2 cursor-pointer border-b border-white/[0.03] last:border-0 ${
-                    isActive ? "bg-white/[0.05]" : "hover:bg-white/[0.03]"
+                  className={`px-3 py-2 rounded-lg cursor-pointer transition-colors duration-150 ease-out ${
+                    isActive ? "bg-bg-elev" : "hover:bg-bg-elev/60"
                   }`}
                   onClick={() => {
                     onChange(id.id);
@@ -71,44 +66,29 @@ export default function IdentitySelector({ identities, identityId, onChange }) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-xs text-text-primary">{id.label}</span>
-                    <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono ${clearanceCls}`}>
-                      {id.clearance}
+                    <span className="font-mono text-[11px] text-text-muted">
+                      {id.clearance?.toLowerCase()}
                     </span>
                   </div>
-                  <div className="text-[10px] text-text-muted mt-0.5 leading-snug">
+                  <div className="text-xs text-text-secondary mt-1 leading-4">
                     {id.description}
                   </div>
-                  <div className="flex flex-wrap gap-1 mt-1">
+                  <div className="flex flex-wrap gap-1 mt-2">
                     {id.regions ? (
                       id.regions.map((r) => (
-                        <span
-                          key={r}
-                          className="text-[9px] px-1 py-0.5 rounded bg-accent-skill/15 text-accent-skill font-mono"
-                        >
-                          {r}
-                        </span>
+                        <span key={r} className={NEUTRAL_TAG}>{r}</span>
                       ))
                     ) : (
-                      <span className="text-[9px] px-1 py-0.5 rounded bg-accent-memory/15 text-accent-memory font-mono">
-                        all regions
-                      </span>
+                      <span className={NEUTRAL_TAG}>all regions</span>
                     )}
                     {(id.mask_cols || []).map((c) => (
-                      <span
-                        key={c}
-                        className="text-[9px] px-1 py-0.5 rounded bg-accent-sql/15 text-accent-sql font-mono"
-                        title={`Column masked: ${c}`}
-                      >
-                        mask: {c.split(".").pop()}
+                      <span key={c} className={DENY_TAG} title={`Column masked: ${c}`}>
+                        mask {c.split(".").pop()}
                       </span>
                     ))}
                     {(id.forbid_tables || []).map((t) => (
-                      <span
-                        key={t}
-                        className="text-[9px] px-1 py-0.5 rounded bg-accent-sql/15 text-accent-sql font-mono"
-                        title={`Forbidden: ${t}`}
-                      >
-                        deny: {t.split(".").pop()}
+                      <span key={t} className={DENY_TAG} title={`Forbidden: ${t}`}>
+                        deny {t.split(".").pop()}
                       </span>
                     ))}
                   </div>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Send } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 
 export default function ChatInput({ onSend, disabled }) {
   const [value, setValue] = useState("");
@@ -18,24 +18,33 @@ export default function ChatInput({ onSend, disabled }) {
   };
 
   return (
-    <div className="border-t border-white/5 bg-bg-panel px-4 py-3">
-      <div className="max-w-3xl mx-auto flex gap-2 items-end">
-        <textarea
-          rows={2}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={handleKey}
-          placeholder={disabled ? "Agent is working…" : "Ask about your data… (Enter to send, Shift+Enter for newline)"}
-          disabled={disabled}
-          className="flex-1 bg-bg-elev border border-white/5 rounded px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-skill resize-none"
-        />
-        <button
-          onClick={submit}
-          disabled={disabled || !value.trim()}
-          className="bg-accent-skill/80 hover:bg-accent-skill text-white px-3 py-2 rounded disabled:opacity-30"
-        >
-          <Send size={14} />
-        </button>
+    <div className="border-t border-line bg-bg-base px-6 pt-3 pb-4">
+      <div className="max-w-3xl mx-auto">
+        <div className="flex gap-2 items-end rounded-xl bg-bg-panel border border-line focus-within:border-white/20 transition-colors duration-150 ease-out p-2">
+          <textarea
+            rows={2}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={handleKey}
+            placeholder={disabled ? "Agent is working" : "Ask about the FINANCE data"}
+            disabled={disabled}
+            aria-label="Message"
+            className="flex-1 bg-transparent px-2 py-1 text-sm leading-6 text-text-primary placeholder:text-text-muted focus:outline-none focus-visible:outline-none resize-none"
+          />
+          <button
+            onClick={submit}
+            disabled={disabled || !value.trim()}
+            aria-label="Send"
+            className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-text-primary text-bg-base hover:bg-white active:scale-[0.97] disabled:bg-bg-elev disabled:text-text-muted transition-[background-color,color,transform] duration-150 ease-out"
+          >
+            <ArrowUp size={16} />
+          </button>
+        </div>
+        <div className="mt-2 flex items-center gap-1.5 text-xs text-text-muted">
+          <span className="kbd">Enter</span> to send
+          <span className="mx-1">·</span>
+          <span className="kbd">Shift</span><span className="kbd">Enter</span> for a new line
+        </div>
       </div>
     </div>
   );

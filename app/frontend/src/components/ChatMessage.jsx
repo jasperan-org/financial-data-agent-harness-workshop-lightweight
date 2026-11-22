@@ -5,21 +5,20 @@ import { User, Bot } from "lucide-react";
 
 export default function ChatMessage({ message }) {
   const isUser = message.role === "user";
+  const steps = message.trace?.length || 0;
   return (
     <div className={`flex gap-3 ${isUser ? "flex-row-reverse" : ""}`}>
-      <div className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center bg-bg-elev">
-        {isUser ? <User size={14} /> : <Bot size={14} className="text-accent-memory" />}
+      <div className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-bg-elev text-text-muted">
+        {isUser ? <User size={14} /> : <Bot size={14} />}
       </div>
-      <div className={`flex-1 ${isUser ? "text-right" : ""}`}>
+      <div className={`flex-1 min-w-0 ${isUser ? "text-right" : ""}`}>
         <div
-          className={`inline-block px-4 py-3 rounded-lg ${
-            isUser
-              ? "bg-accent-skill/15 text-text-primary"
-              : "bg-bg-panel border border-white/5 text-text-accent"
-          } max-w-full text-left`}
+          className={`inline-block px-4 py-3 rounded-xl max-w-full text-left text-text-primary ${
+            isUser ? "bg-bg-elev" : "bg-bg-panel border border-line"
+          }`}
         >
           {isUser ? (
-            <div className="text-sm whitespace-pre-wrap">{message.content}</div>
+            <div className="text-sm leading-6 whitespace-pre-wrap">{message.content}</div>
           ) : (
             <div className="prose-msg">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
@@ -27,12 +26,13 @@ export default function ChatMessage({ message }) {
           )}
         </div>
 
-        {!isUser && message.trace && message.trace.length > 0 && (
-          <details className="mt-1">
-            <summary className="text-[10px] text-text-muted cursor-pointer hover:text-text-secondary">
-              show {message.trace.length} step trace · {message.elapsed?.toFixed(1)}s
+        {!isUser && steps > 0 && (
+          <details className="mt-2">
+            <summary className="text-xs text-text-muted cursor-pointer hover:text-text-secondary transition-colors duration-150 ease-out font-mono">
+              {steps} {steps === 1 ? "step" : "steps"}
+              {message.elapsed != null && ` · ${message.elapsed.toFixed(1)} s`}
             </summary>
-            <div className="mt-2 space-y-1.5">
+            <div className="mt-2 space-y-1">
               {message.trace.map((t, i) => (
                 <ToolCallBubble key={i} event={t} compact />
               ))}

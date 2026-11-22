@@ -1,49 +1,48 @@
 import { useState } from "react";
 import {
   ChevronDown, Brain, Wrench, BookOpen, MessageSquare, FileCode,
-  ScrollText, FileText, History, Gauge,
+  ScrollText, FileText, History,
 } from "lucide-react";
+import { FAMILY_DOT } from "../lib/families";
 
 const SECTION_META = {
-  system_prompt: { label: "SYS", icon: ScrollText, color: "text-text-secondary" },
-  messages: { label: "MSG", icon: MessageSquare, color: "text-accent-skill" },
-  memories: { label: "MEM", icon: Brain, color: "text-accent-memory" },
-  episodic: { label: "EPISODIC", icon: History, color: "text-accent-memory" },
-  tool_outputs: { label: "TOOL", icon: FileCode, color: "text-accent-tool" },
-  scratchpad: { label: "SCRATCH", icon: FileText, color: "text-accent-tool" },
-  skill_manifest: { label: "SKILL", icon: BookOpen, color: "text-accent-skill" },
-  tool_manifest: { label: "REG", icon: Wrench, color: "text-accent-tool" },
+  system_prompt:  { family: "system",  icon: ScrollText },
+  messages:       { family: "message", icon: MessageSquare },
+  memories:       { family: "memory",  icon: Brain },
+  episodic:       { family: "memory",  icon: History },
+  tool_outputs:   { family: "tool",    icon: FileCode },
+  scratchpad:     { family: "tool",    icon: FileText },
+  skill_manifest: { family: "skill",   icon: BookOpen },
+  tool_manifest:  { family: "tool",    icon: Wrench },
 };
+
+const META = "font-mono text-[11px] text-text-muted";
 
 function Section({ section }) {
   const [open, setOpen] = useState(true);
-  const meta = SECTION_META[section.key] || { label: "?", icon: Brain, color: "text-text-secondary" };
+  const meta = SECTION_META[section.key] || { family: "system", icon: Brain };
   const Icon = meta.icon;
+  const count = section.items?.length || 0;
   return (
-    <div className="border border-white/5 rounded bg-bg-elev overflow-hidden">
+    <div className="rounded-xl border border-line bg-bg-panel">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-3 py-2 hover:bg-white/[0.02]"
+        aria-expanded={open}
+        className="w-full h-10 flex items-center gap-2 px-3 rounded-xl hover:bg-bg-elev/50 transition-colors duration-150 ease-out"
       >
-        <div className="flex items-center gap-2">
-          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/5 ${meta.color}`}>
-            {meta.label}
-          </span>
-          <Icon size={12} className={meta.color} />
-          <span className="text-xs text-text-accent">{section.name}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] text-text-muted">{section.items?.length || 0}</span>
-          <ChevronDown
-            size={12}
-            className={`text-text-muted transition-transform ${open ? "" : "-rotate-90"}`}
-          />
-        </div>
+        <span className={`w-1.5 h-1.5 shrink-0 rounded-full ${FAMILY_DOT[meta.family]}`} />
+        <Icon size={14} className="text-text-muted shrink-0" />
+        <span className="text-[13px] text-text-primary truncate">{section.name}</span>
+        <span className={`ml-auto ${META} tabular-nums`}>{count}</span>
+        <ChevronDown
+          size={14}
+          className={`text-text-muted transition-transform duration-150 ease-out ${open ? "" : "-rotate-90"}`}
+        />
       </button>
       {open && (
-        <div className="border-t border-white/5 px-3 py-2 space-y-1.5">
-          {(section.items || []).length === 0 ? (
-            <div className="text-[10px] text-text-muted italic">empty</div>
+        <div className="border-t border-line px-3 py-3 space-y-3">
+          {count === 0 ? (
+            <div className="text-xs text-text-muted">Empty</div>
           ) : (
             section.items.map((it, i) => <Item key={i} it={it} sectionKey={section.key} />)
           )}
@@ -53,180 +52,149 @@ function Section({ section }) {
   );
 }
 
+function Pre({ children }) {
+  return (
+    <pre className="mt-1 font-mono text-[11px] leading-4 text-text-muted whitespace-pre-wrap break-words">
+      {children}
+    </pre>
+  );
+}
+
 function Item({ it, sectionKey }) {
   if (sectionKey === "messages") {
     return (
-      <div className="text-[10px]">
-        <span className="font-mono text-text-muted">[{it.role}]</span>{" "}
+      <div className="text-xs leading-5">
+        <span className={META}>{it.role}</span>{" "}
         <span className="text-text-secondary">{it.content}</span>
       </div>
     );
   }
   if (sectionKey === "memories") {
-    const scopeChipCls =
-      it.scope === "this_thread"
-        ? "bg-accent-memory/20 text-accent-memory"
-        : it.scope === "other_thread"
-          ? "bg-accent-tool/20 text-accent-tool"
-          : "bg-text-secondary/15 text-text-secondary";
     const scopeLabel =
       it.scope === "this_thread" ? "this thread"
-        : it.scope === "other_thread" ? `from ${(it.origin_thread_id || "").slice(0, 8)}…`
+        : it.scope === "other_thread" ? `from ${(it.origin_thread_id || "").slice(0, 8)}`
         : "global";
     return (
-      <div className="text-[10px]">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="font-mono text-accent-memory">[{it.kind}]</span>
-          <span className="text-text-accent">{it.subject}</span>
-          <span className={`text-[9px] px-1 rounded font-mono ${scopeChipCls}`}>
-            {scopeLabel}
-          </span>
-        </div>
-        <div className="text-text-muted mt-0.5">{it.body}</div>
+      <div className="text-xs leading-5">
+        <div className={META}>{it.kind} · {scopeLabel}</div>
+        <div className="text-text-primary">{it.subject}</div>
+        <div className="text-text-secondary">{it.body}</div>
       </div>
     );
   }
   if (sectionKey === "tool_outputs") {
     return (
-      <div className="text-[10px]">
-        <span className="font-mono text-accent-tool">[{it.tool_name}]</span>{" "}
-        <span className="text-text-muted">{it.args}</span>
-        <pre className="text-text-muted/70 mt-0.5 whitespace-pre-wrap font-mono">{it.preview}</pre>
+      <div className="text-xs leading-5">
+        <span className="font-mono text-text-primary">{it.tool_name}</span>{" "}
+        <span className={META}>{it.args}</span>
+        <Pre>{it.preview}</Pre>
       </div>
     );
   }
-  if (sectionKey === "skill_manifest") {
+  if (sectionKey === "skill_manifest" || sectionKey === "tool_manifest") {
     return (
-      <div className="text-[10px]">
-        <span className="font-mono text-accent-skill">{it.name}</span>
-        <div className="text-text-muted mt-0.5">{it.description}</div>
-      </div>
-    );
-  }
-  if (sectionKey === "tool_manifest") {
-    return (
-      <div className="text-[10px]">
-        <span className="font-mono text-accent-tool">{it.name}</span>
-        <div className="text-text-muted mt-0.5">{it.description}</div>
+      <div className="text-xs leading-5">
+        <span className="font-mono text-text-primary">{it.name}</span>
+        <div className="text-text-secondary">{it.description}</div>
       </div>
     );
   }
   if (sectionKey === "system_prompt") {
     return (
-      <div className="text-[10px]">
-        <div className="font-mono text-text-secondary uppercase tracking-wider mb-0.5">{it.label}</div>
-        <pre className="text-text-muted/80 whitespace-pre-wrap font-mono leading-relaxed">{it.content}</pre>
+      <div className="text-xs leading-5">
+        <div className="text-text-secondary">{it.label}</div>
+        <Pre>{it.content}</Pre>
       </div>
     );
   }
   if (sectionKey === "scratchpad") {
     return (
-      <div className="text-[10px]">
-        <span className="font-mono text-accent-tool">{it.path}</span>
-        <span className="text-text-muted ml-2">[{it.bytes}b]</span>
-        {it.thread_id && it.thread_id !== "shared" && (
-          <span className="text-[9px] px-1 ml-2 rounded font-mono bg-accent-memory/15 text-accent-memory"
-                title={`physical path: ${it.full_path || it.path}`}>
-            scoped: {it.thread_id.slice(0, 8)}…
-          </span>
-        )}
-        {it.thread_id === "shared" && (
-          <span className="text-[9px] px-1 ml-2 rounded font-mono bg-text-secondary/15 text-text-secondary">
-            shared (no thread)
-          </span>
-        )}
-        <pre className="text-text-muted/80 mt-0.5 whitespace-pre-wrap font-mono">{it.preview}</pre>
+      <div className="text-xs leading-5">
+        <div className="flex items-baseline gap-2 flex-wrap">
+          <span className="font-mono text-text-primary">{it.path}</span>
+          <span className={`${META} tabular-nums`}>{it.bytes} B</span>
+          {it.thread_id && it.thread_id !== "shared" && (
+            <span className={`ml-auto ${META}`} title={`Physical path: ${it.full_path || it.path}`}>
+              scoped {it.thread_id.slice(0, 8)}
+            </span>
+          )}
+          {it.thread_id === "shared" && <span className={`ml-auto ${META}`}>shared</span>}
+        </div>
+        <Pre>{it.preview}</Pre>
       </div>
     );
   }
   if (sectionKey === "episodic") {
     return (
-      <div className="text-[10px]">
-        <span className="font-mono text-accent-memory">thread {it.thread_id}</span>
-        {it.user_query && (
-          <span className="text-text-muted ml-2 italic">→ {it.user_query}</span>
-        )}
-        <pre className="text-text-muted/80 mt-0.5 whitespace-pre-wrap font-mono">{it.body}</pre>
+      <div className="text-xs leading-5">
+        <div className="flex items-baseline gap-2 flex-wrap">
+          <span className={META}>thread {it.thread_id}</span>
+          {it.user_query && <span className="text-text-secondary truncate">{it.user_query}</span>}
+        </div>
+        <Pre>{it.body}</Pre>
       </div>
     );
   }
-  return <pre className="text-[10px] text-text-muted">{JSON.stringify(it, null, 2)}</pre>;
+  return <Pre>{JSON.stringify(it, null, 2)}</Pre>;
 }
+
+const fmt = (v) => (v != null ? v.toLocaleString("en-US") : "—");
 
 function TokenMeter({ usage }) {
   const lt = usage?.lastTurn;
   const cum = usage?.cumulative || { prompt: 0, completion: 0, total: 0 };
   const max = usage?.modelMax || 200_000;
-  // The "live" reading the bar tracks is the last turn's prompt_tokens — the
-  // size of the context the model just saw. Cumulative is shown alongside it.
+  // The bar tracks the last turn's prompt tokens: the size of the context the
+  // model just saw. Thread totals sit in the table below it.
   const liveUsed = lt?.prompt || 0;
-  const pct = Math.min(100, Math.round((liveUsed / max) * 100));
+  const ratio = Math.min(1, liveUsed / max);
+  const pct = Math.round(ratio * 100);
   const free = Math.max(0, max - liveUsed);
-
-  // Colour-band the bar so the user can read fullness at a glance.
-  const barColor =
-    pct < 50 ? "bg-accent-memory" :
-    pct < 80 ? "bg-accent-tool" :
-    "bg-accent-sql";
+  const fill = pct >= 80 ? "bg-danger" : "bg-text-primary";
 
   return (
-    <div className="border border-white/5 rounded bg-bg-elev overflow-hidden">
-      <div className="px-3 py-2 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/5 text-accent-tool">
-            CTX
-          </span>
-          <Gauge size={12} className="text-accent-tool" />
-          <span className="text-xs text-text-accent">Token usage</span>
-        </div>
-        <div className="text-[10px] text-text-muted font-mono">
-          {usage?.model || "—"}
-        </div>
+    <div className="rounded-xl border border-line bg-bg-panel px-4 py-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[13px] text-text-primary">Context window</span>
+        <span className={`${META} truncate`}>{usage?.model || "no model yet"}</span>
       </div>
 
-      <div className="border-t border-white/5 px-3 py-2 space-y-2">
-        {/* Bar — live usage vs model max */}
-        <div>
-          <div className="flex items-baseline justify-between mb-1">
-            <span className="text-[10px] text-text-muted">last turn prompt</span>
-            <span className="text-[11px] font-mono text-text-accent">
-              {liveUsed.toLocaleString()} / {max.toLocaleString()}
-              <span className="text-text-muted ml-1">({pct}%)</span>
-            </span>
-          </div>
-          <div className="h-1.5 bg-white/[0.05] rounded overflow-hidden">
-            <div className={`h-full ${barColor} transition-all duration-300`} style={{ width: `${pct}%` }} />
-          </div>
-          <div className="flex justify-between text-[9px] text-text-muted mt-0.5">
-            <span>0</span>
-            <span className="text-accent-memory">free: {free.toLocaleString()}</span>
-            <span>{max.toLocaleString()}</span>
-          </div>
-        </div>
-
-        {/* Per-turn breakdown */}
-        <div className="grid grid-cols-3 gap-2 text-[10px] font-mono">
-          <Stat label="prompt"     value={lt?.prompt}     color="text-accent-skill" />
-          <Stat label="completion" value={lt?.completion} color="text-accent-memory" />
-          <Stat label="turn total" value={lt?.total}      color="text-text-accent" />
-        </div>
-
-        {/* Cumulative across thread */}
-        <div className="grid grid-cols-3 gap-2 text-[10px] font-mono pt-1 border-t border-white/[0.04]">
-          <Stat label="∑ prompt"     value={cum.prompt}     color="text-text-muted" />
-          <Stat label="∑ completion" value={cum.completion} color="text-text-muted" />
-          <Stat label="∑ total"      value={cum.total}      color="text-text-secondary" />
-        </div>
+      <div className="mt-3 flex items-baseline gap-2 tabular-nums">
+        <span className="text-2xl font-medium text-text-primary">{fmt(liveUsed)}</span>
+        <span className="text-xs text-text-muted">of {fmt(max)} tokens · {pct}%</span>
       </div>
-    </div>
-  );
-}
+      <div className="mt-2 h-1 rounded-full bg-bg-elev overflow-hidden">
+        <div
+          className={`h-full w-full origin-left ${fill} transition-transform duration-300 ease-out`}
+          style={{ transform: `scaleX(${ratio})` }}
+        />
+      </div>
+      <div className="mt-1 text-[11px] text-text-muted tabular-nums">{fmt(free)} free · last turn prompt</div>
 
-function Stat({ label, value, color }) {
-  return (
-    <div className="flex flex-col">
-      <span className="text-[9px] uppercase tracking-wider text-text-muted">{label}</span>
-      <span className={color}>{value != null ? value.toLocaleString() : "—"}</span>
+      <table className="mt-4 w-full font-mono text-[11px] tabular-nums">
+        <thead>
+          <tr className="text-text-muted">
+            <th className="text-left font-normal pb-1" />
+            <th className="text-right font-normal pb-1">Prompt</th>
+            <th className="text-right font-normal pb-1">Completion</th>
+            <th className="text-right font-normal pb-1">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="text-text-primary">
+            <td className="py-1 font-sans text-xs text-text-secondary">Last turn</td>
+            <td className="py-1 text-right">{fmt(lt?.prompt)}</td>
+            <td className="py-1 text-right">{fmt(lt?.completion)}</td>
+            <td className="py-1 text-right">{fmt(lt?.total)}</td>
+          </tr>
+          <tr className="text-text-secondary border-t border-line">
+            <td className="py-1 font-sans text-xs">Thread total</td>
+            <td className="py-1 text-right">{fmt(cum.prompt)}</td>
+            <td className="py-1 text-right">{fmt(cum.completion)}</td>
+            <td className="py-1 text-right">{fmt(cum.total)}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -234,29 +202,30 @@ function Stat({ label, value, color }) {
 export default function MemoryContext({ contextWindow, tokenUsage }) {
   const sections = contextWindow?.sections || [];
   return (
-    <aside className="w-96 border-l border-white/5 bg-bg-panel overflow-y-auto py-3 px-3 space-y-2">
-      <div className="px-1 py-1 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="text-[10px] uppercase tracking-wider text-text-muted">Memory Context</div>
-          {contextWindow?.thread_id && (
-            <span className="text-[9px] px-1.5 py-0.5 rounded font-mono bg-accent-skill/15 text-accent-skill"
-                  title="all thread-scoped sections (messages, tool outputs, scratchpad, episodic) are filtered to this thread">
-              thread: {String(contextWindow.thread_id).slice(0, 8)}…
-            </span>
-          )}
-        </div>
+    <aside className="w-96 shrink-0 border-l border-line bg-bg-deep overflow-y-auto px-3 pt-4 pb-3 space-y-2">
+      <div className="px-1 pb-1 flex items-baseline gap-2 whitespace-nowrap">
+        <span className="text-xs text-text-muted">Memory context</span>
+        {contextWindow?.thread_id && (
+          <span
+            className={META}
+            title="Thread-scoped sections (messages, tool outputs, scratchpad, episodic) are filtered to this thread"
+          >
+            thread {String(contextWindow.thread_id).slice(0, 8)}
+          </span>
+        )}
         {contextWindow?.query && (
-          <div className="text-[9px] text-text-muted/70 font-mono truncate max-w-[10rem]">
-            ↳ {contextWindow.query}
-          </div>
+          <span className={`ml-auto min-w-0 ${META} truncate`} title={contextWindow.query}>
+            {contextWindow.query}
+          </span>
         )}
       </div>
 
       <TokenMeter usage={tokenUsage} />
 
       {sections.length === 0 ? (
-        <div className="text-xs text-text-muted px-2 py-3 italic">
-          send a message to populate the context window
+        <div className="px-1 pt-2 text-xs leading-5 text-text-muted">
+          Prompt sections appear here after the first message: system prompt, retrieved
+          memories, tools, skills and tool outputs.
         </div>
       ) : (
         sections.map((s) => <Section key={s.key} section={s} />)

@@ -1,20 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Globe from "react-globe.gl";
-import { ChevronUp, ChevronDown, Globe2, Search, Building2, Store, AlertTriangle, RefreshCw } from "lucide-react";
+import { ChevronUp, ChevronDown, Globe2, Search, Building2, Store, AlertTriangle, RefreshCw, GripHorizontal, X } from "lucide-react";
 
+// Point colors on the globe, retoned to the app palette: neutral branches,
+// slate merchants, and the danger red for flagged activity.
 const LAYER_COLORS = {
-  branch:             "#ffd166", // accent-tool
-  merchant:           "#118ab2", // accent-skill
-  suspicious_activity: "#f80000", // accent-oracle — red AML dots
+  branch:              "#c8c8cc",
+  merchant:            "#7a9cc6",
+  suspicious_activity: "#e5484d",
 };
 
-// Arc color by AML flag reason (activity_arcs).
+// Layer toggles are keyed by the plural data key; points by the singular kind.
+const LAYER_KIND = {
+  branches: "branch",
+  merchants: "merchant",
+  suspicious_activity: "suspicious_activity",
+};
+
+// Arc color by AML flag reason (activity_arcs). One hue per reason, each
+// muted to sit on the night globe.
 const FLAG_ARC_COLOR = {
-  STRUCTURING:        "#ef476f", // accent-sql
-  GEO_VELOCITY:       "#06d6a0", // accent-memory
-  HIGH_RISK_COUNTRY:  "#ffd166",
-  RAPID_CASH_OUT:     "#118ab2",
-  LARGE_CASH_DEPOSIT: "#f80000",
+  STRUCTURING:        "#e5484d",
+  GEO_VELOCITY:       "#5fae94",
+  HIGH_RISK_COUNTRY:  "#c9a45c",
+  RAPID_CASH_OUT:     "#7a9cc6",
+  LARGE_CASH_DEPOSIT: "#d98e5f",
 };
 
 const KIND_ICON = {
@@ -292,93 +302,104 @@ export default function WorldExplorer({ identityId, socket }) {
   };
 
   return (
-    <section className="border-t border-white/5 bg-bg-base">
-      <div className="h-9 flex items-center px-3 gap-3 border-b border-white/5 bg-bg-panel">
+    <section className="border-t border-line bg-bg-base">
+      <div className="h-10 flex items-center px-4 gap-3 bg-bg-deep">
         <button
           onClick={() => setOpen(!open)}
-          className="flex items-center gap-1.5 text-xs text-text-secondary hover:text-text-primary"
+          aria-expanded={open}
+          className="flex items-center gap-2 text-[13px] text-text-secondary hover:text-text-primary transition-colors duration-150 ease-out"
         >
-          {open ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
-          <Globe2 size={12} className="text-accent-skill" />
-          <span className="uppercase tracking-wider">World Explorer</span>
+          {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+          <Globe2 size={14} className="text-text-muted" />
+          World explorer
         </button>
-        <span className="text-[10px] text-text-muted">
+        <span className="font-mono text-[11px] text-text-muted tabular-nums truncate">
           {data.stats.branches} branches · {data.stats.merchants} merchants ·{" "}
           {data.stats.suspicious_activity} flagged · {data.stats.activity_arcs} arcs
         </span>
         {open && (
           <>
-            {loading && <span className="ml-auto text-[10px] text-text-muted italic">loading...</span>}
+            {loading && <span className="ml-auto text-xs text-text-muted">Loading</span>}
             {!loading && error && (
-              <span className="ml-auto text-[10px] text-accent-sql font-mono">
+              <span className="ml-auto font-mono text-[11px] text-danger truncate">
                 error: {String(error).slice(0, 80)}
               </span>
             )}
-            {!loading && !error && (
-              <span className="ml-auto" />
-            )}
+            {!loading && !error && <span className="ml-auto" />}
             <button
               onMouseDown={onMouseDownResize}
-              className="text-[10px] text-text-muted hover:text-text-secondary cursor-ns-resize"
-              title="drag to resize"
+              className="p-1 text-text-muted hover:text-text-secondary cursor-ns-resize transition-colors duration-150 ease-out"
+              title="Drag to resize"
+              aria-label="Resize"
             >
-              ═
+              <GripHorizontal size={14} />
             </button>
             <button
               onClick={fetchWorld}
-              className="text-text-muted hover:text-text-primary"
-              title="refresh"
+              className="p-1 text-text-muted hover:text-text-primary transition-colors duration-150 ease-out"
+              title="Refresh"
+              aria-label="Refresh"
             >
-              <RefreshCw size={12} />
+              <RefreshCw size={14} />
             </button>
           </>
         )}
       </div>
 
       {open && (
-        <div ref={wrapRef} className="flex flex-col" style={{ height }}>
+        <div ref={wrapRef} className="flex flex-col border-t border-line" style={{ height }}>
           {/* Search + layer toggles */}
-          <div className="px-3 py-1.5 border-b border-white/5 bg-bg-panel/40 flex items-center gap-3 flex-wrap">
+          <div className="min-h-10 px-4 py-1.5 border-b border-line flex items-center gap-4 flex-wrap">
             <form onSubmit={onSearch} className="flex items-center gap-2 flex-1 min-w-[260px]">
-              <Search size={12} className="text-text-muted" />
+              <Search size={14} className="text-text-muted" />
               <input
                 type="text"
                 value={searchQ}
                 onChange={(e) => setSearchQ(e.target.value)}
-                placeholder="fly to — type a branch, merchant, customer, or region (e.g. Wall Street · BitVault Exchange · Emma Johnson · EUROPE)"
-                className="flex-1 bg-transparent text-[11px] font-mono text-text-primary placeholder:text-text-muted focus:outline-none"
+                placeholder="Fly to a branch, merchant, customer or region"
+                aria-label="Fly to, for example Wall Street, BitVault Exchange, Emma Johnson or EUROPE"
+                title="For example Wall Street, BitVault Exchange, Emma Johnson or EUROPE"
+                className="flex-1 bg-transparent font-mono text-xs text-text-primary placeholder:text-text-muted focus:outline-none"
               />
               <button
                 type="submit"
-                className="text-[10px] px-2 py-0.5 rounded border border-white/10 text-text-secondary hover:text-text-primary hover:border-accent-skill/40"
+                className="h-7 px-2.5 rounded-lg text-xs text-text-primary bg-bg-elev border border-line hover:bg-[#2a2a2d] transition-colors duration-150 ease-out"
               >
-                fly
+                Fly to
               </button>
             </form>
             {searchError && (
-              <span className="text-[10px] font-mono text-accent-sql">{searchError}</span>
+              <span className="font-mono text-[11px] text-danger">{searchError}</span>
             )}
             {searchResult && (
-              <span className="text-[10px] font-mono text-accent-memory">
-                → {searchResult.kind}: {searchResult.name || searchResult.description || searchResult.id}{" "}
-                ({searchResult.lat.toFixed(2)}, {searchResult.lng.toFixed(2)})
+              <span className="font-mono text-[11px] text-text-secondary tabular-nums">
+                {searchResult.kind} · {searchResult.name || searchResult.description || searchResult.id}{" "}
+                <span className="text-text-muted">
+                  {searchResult.lat.toFixed(2)}, {searchResult.lng.toFixed(2)}
+                </span>
               </span>
             )}
-            <div className="flex items-center gap-2 text-[10px] font-mono">
+            <div className="flex items-center gap-1 font-mono text-[11px]">
               {Object.entries(layers).map(([k, v]) => {
-                const Icon = KIND_ICON[k] || Building2;
+                const kind = LAYER_KIND[k] || k;
+                const Icon = KIND_ICON[kind] || Building2;
                 return (
                   <button
                     key={k}
                     onClick={() => setLayers((s) => ({ ...s, [k]: !s[k] }))}
-                    className={`flex items-center gap-1 px-1.5 py-0.5 rounded border ${
+                    aria-pressed={v}
+                    className={`flex items-center gap-1.5 h-7 px-2 rounded-lg transition-colors duration-150 ease-out ${
                       v
-                        ? "border-white/10 bg-white/[0.05] text-text-primary"
-                        : "border-white/5 text-text-muted hover:text-text-secondary"
+                        ? "bg-bg-elev text-text-primary"
+                        : "text-text-muted hover:text-text-secondary"
                     }`}
-                    title={`toggle ${k} layer`}
+                    title={`Toggle the ${k === "suspicious_activity" ? "flagged" : k} layer`}
                   >
-                    <Icon size={10} style={{ color: LAYER_COLORS[k] || "#888" }} />
+                    <span
+                      className="w-1.5 h-1.5 rounded-full"
+                      style={{ backgroundColor: v ? LAYER_COLORS[kind] : "#85858b" }}
+                    />
+                    <Icon size={14} className="text-text-muted" />
                     {k === "suspicious_activity" ? "flagged" : k}
                   </button>
                 );
@@ -387,35 +408,36 @@ export default function WorldExplorer({ identityId, socket }) {
           </div>
 
           {/* Agent-driven focus banner. While the focus_world tool is still
-              running we render a "resolving…" state with a pulsing dot;
-              once the resolved payload arrives (lat/lng populated, !pending)
-              the banner switches to "agent flew the globe → ..." with coords. */}
+              running the dot pulses (the call is live); once the resolved
+              payload arrives it switches to where the agent flew, with coords. */}
           {agentFocus && (
-            <div className="px-3 py-1.5 border-b border-accent-oracle/30 bg-accent-oracle/10 flex items-center gap-2 text-[11px] font-mono">
-              <Globe2 size={11} className="text-accent-oracle" />
+            <div className="h-9 px-4 border-b border-line bg-bg-panel flex items-center gap-2 font-mono text-[11px]">
+              <span
+                className={`w-1.5 h-1.5 rounded-full bg-text-primary ${agentFocus.pending ? "animate-pulse" : ""}`}
+              />
               {agentFocus.pending ? (
                 <>
-                  <span className="text-accent-oracle">agent is flying the globe</span>
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent-oracle animate-pulse" />
+                  <span className="text-text-secondary">Agent is flying the globe</span>
                   <span className="text-text-muted">
-                    {agentFocus.kind}: {agentFocus.target || "…"}
+                    {agentFocus.kind} · {agentFocus.target || "…"}
                   </span>
                 </>
               ) : (
                 <>
-                  <span className="text-accent-oracle">agent flew the globe →</span>
+                  <span className="text-text-secondary">Agent flew to</span>
                   <span className="text-text-primary">{agentFocus.label || agentFocus.target}</span>
-                  <span className="text-text-muted">
-                    ({agentFocus.kind} · {agentFocus.lat.toFixed(2)}, {agentFocus.lng.toFixed(2)})
+                  <span className="text-text-muted tabular-nums">
+                    {agentFocus.kind} · {agentFocus.lat.toFixed(2)}, {agentFocus.lng.toFixed(2)}
                   </span>
                 </>
               )}
               <button
-                className="ml-auto text-[10px] text-text-muted hover:text-text-primary"
+                className="ml-auto p-1 text-text-muted hover:text-text-primary transition-colors duration-150 ease-out"
                 onClick={() => setAgentFocus(null)}
-                title="dismiss"
+                title="Dismiss"
+                aria-label="Dismiss"
               >
-                ×
+                <X size={14} />
               </button>
             </div>
           )}
@@ -424,7 +446,7 @@ export default function WorldExplorer({ identityId, socket }) {
           <div className="flex-1 relative overflow-hidden bg-[#000308]">
             {!loading && data.stats.branches === 0 && !error && (
               <div className="absolute inset-0 flex items-center justify-center text-text-muted text-xs">
-                no geo features available — has the FINANCE seed run?
+                No locations yet. Run the FINANCE seed to populate the globe
               </div>
             )}
             <Globe
@@ -435,7 +457,7 @@ export default function WorldExplorer({ identityId, socket }) {
               globeImageUrl="//unpkg.com/three-globe/example/img/earth-night.jpg"
               bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"
               showAtmosphere={true}
-              atmosphereColor="#3b82f6"
+              atmosphereColor="#5b7fa8"
               atmosphereAltitude={0.18}
               pointsData={points}
               pointLat="lat"
@@ -463,10 +485,10 @@ export default function WorldExplorer({ identityId, socket }) {
               arcDashGap={0.15}
               arcDashAnimateTime={3500}
               arcLabel={(d) =>
-                `<div style="font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#f5f5f5;background:#0a0a0acc;padding:6px 8px;border:1px solid rgba(255,255,255,0.1);border-radius:4px">
+                `<div style="${TOOLTIP_STYLE}">
                    <strong>txn ${d.id}</strong> · ${d.status}<br/>
                    ${d.branch} → ${d.merchant}<br/>
-                   <span style="color:#888">${d.flag_reason || "AML"} · ${d.region}</span>
+                   <span style="color:#85858b">${d.flag_reason || "AML"} · ${d.region}</span>
                  </div>`
               }
             />
@@ -516,9 +538,13 @@ const _usd = (cents) => {
   });
 };
 
+const TOOLTIP_STYLE =
+  "font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace;font-size:11px;line-height:16px;" +
+  "color:#ededed;background:rgba(25,25,27,0.94);padding:8px 12px;" +
+  "border:1px solid rgba(237,237,237,0.08);border-radius:8px;font-variant-numeric:tabular-nums";
+
 function buildLabel(d) {
-  const styles =
-    'font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#f5f5f5;background:#0a0a0acc;padding:6px 8px;border:1px solid rgba(255,255,255,0.1);border-radius:4px;max-width:280px';
+  const styles = `${TOOLTIP_STYLE};max-width:280px`;
 
   // The agent-driven focus marker is intentionally lighter than a full record;
   // render a short tooltip rather than the per-kind detailed one (which would
@@ -526,7 +552,7 @@ function buildLabel(d) {
   if (d.searchAnchor) {
     const coord = `${_fix(d.lat, 2)}, ${_fix(d.lng, 2)}`;
     return `<div style="${styles}"><strong>${_txt(d.name || d.id)}</strong><br/>` +
-           `<span style="color:#888">${_txt(d.kind, "anchor")}</span> · ${coord}` +
+           `<span style="color:#85858b">${_txt(d.kind, "anchor")}</span> · ${coord}` +
            (d.region ? `<br/>region: ${_txt(d.region)}` : "") +
            "</div>";
   }
