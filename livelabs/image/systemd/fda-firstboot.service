@@ -1,0 +1,14 @@
+[Unit]
+Description=Financial Data Agent workshop - per-instance settings from OCI instance metadata
+After=network-online.target
+Wants=network-online.target
+Before=fda-backend.service fda-jupyter.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/fda-firstboot
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

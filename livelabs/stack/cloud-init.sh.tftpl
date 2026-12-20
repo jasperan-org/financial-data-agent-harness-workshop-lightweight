@@ -1,0 +1,12 @@
+#!/bin/bash
+# Build-from-source mode: noVNC desktop + full workshop install on a stock
+# Oracle Linux 8 image. Progress: sudo tail -f /var/log/fda-build.log
+exec >>/var/log/fda-build.log 2>&1
+set -euxo pipefail
+echo "fda build started $(date -Is)"
+dnf -y install git
+rm -rf /opt/fda-src
+git clone --depth 1 --branch "${repo_ref}" "${repo_url}" /opt/fda-src
+bash /opt/fda-src/livelabs/image/setup-desktop.sh
+bash /opt/fda-src/livelabs/image/install-workshop.sh
+echo "fda build finished $(date -Is)"

@@ -132,26 +132,32 @@ def ingest_skills(agent_conn) -> dict:
             "source_repo": ORACLE_SKILLS_REPO,
             "rel_path": rel_path,
         })
+        # UPDATE or INSERT (the SELECT above says which) rather than one MERGE:
+        # a MERGE names each bind twice, and python-oracledb thin mode fails
+        # with ORA-03146 when a repeated CLOB bind is >= 16 KB (many skills are).
+        binds = dict(n=full_name, cat=category, dsc=description, body=body,
+                     url=source_url, sha=sha, etext=embed_text, md=meta)
         with agent_conn.cursor() as cur:
             cur.setinputsizes(body=oracledb.DB_TYPE_CLOB, md=oracledb.DB_TYPE_JSON)
-            cur.execute(
-                "MERGE INTO skillbox t "
-                "USING (SELECT :n AS name FROM dual) s ON (t.name = s.name) "
-                "WHEN MATCHED THEN UPDATE SET "
-                "  category = :cat, description = :dsc, body = :body, "
-                "  source_url = :url, source_sha = :sha, "
-                f" embedding = VECTOR_EMBEDDING({ONNX_EMBED_MODEL} USING :etext AS DATA), "
-                "  metadata = :md, updated_at = CURRENT_TIMESTAMP "
-                "WHEN NOT MATCHED THEN INSERT "
-                "  (name, category, description, body, source_url, source_sha, embedding, metadata) "
-                "  VALUES (:n, :cat, :dsc, :body, :url, :sha, "
-                f"          VECTOR_EMBEDDING({ONNX_EMBED_MODEL} USING :etext AS DATA), :md)",
-                n=full_name, cat=category, dsc=description, body=body,
-                url=source_url, sha=sha, etext=embed_text, md=meta,
-            )
             if row is None:
+                cur.execute(
+                    "INSERT INTO skillbox "
+                    "  (name, category, description, body, source_url, source_sha, embedding, metadata) "
+                    "VALUES (:n, :cat, :dsc, :body, :url, :sha, "
+                    f"        VECTOR_EMBEDDING({ONNX_EMBED_MODEL} USING :etext AS DATA), :md)",
+                    binds,
+                )
                 new += 1
             else:
+                cur.execute(
+                    "UPDATE skillbox SET "
+                    "  category = :cat, description = :dsc, body = :body, "
+                    "  source_url = :url, source_sha = :sha, "
+                    f" embedding = VECTOR_EMBEDDING({ONNX_EMBED_MODEL} USING :etext AS DATA), "
+                    "  metadata = :md, updated_at = CURRENT_TIMESTAMP "
+                    "WHERE name = :n",
+                    binds,
+                )
                 updated += 1
         agent_conn.commit()
     return {"new": new, "updated": updated, "skipped": skipped, "total_in_repo": len(raw_files)}

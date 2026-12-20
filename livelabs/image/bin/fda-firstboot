@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# fda-firstboot — runs once per OCI instance (fda-firstboot.service).
+# Gives each instance launched from the custom image its own Flask secret and
+# copies optional workshop settings from instance metadata into app/.env:
+#   oci_genai_api_key  -> OCI_GENAI_API_KEY
+#   oci_genai_endpoint -> OCI_GENAI_ENDPOINT
+#   llm_model          -> LLM_MODEL
+#   tavily_api_key     -> TAVILY_API_KEY
+# The LiveLabs / ORM stack sets these keys in oci_core_instance.metadata.
+set -Eeuo pipefail
+# shellcheck source=fda-lib.sh
+. /usr/local/lib/fda/fda-lib.sh
+
+imds() {
+  curl -sf --max-time 5 -H 'Authorization: Bearer Oracle' \
+    "http://169.254.169.254/opc/v2/instance/$1"
+}
+
+instance_id=""
+for _ in $(seq 1 30); do
+  if instance_id=$(imds id); then
+    break
+  fi
+  sleep 2
+done
+if [[ -z $instance_id ]]; then
+  echo "fda-firstboot: instance metadata service unreachable; $ENV_FILE left unchanged"
+  exit 0
+fi
+
+marker=/var/lib/fda/firstboot.instance
+if [[ -f $marker && $(<"$marker") == "$instance_id" ]]; then
+  echo "fda-firstboot: already initialized for this instance"
+  exit 0
+fi
+
+fda_env_set "$ENV_FILE" FLASK_SECRET_KEY "$(openssl rand -hex 32)"
+for pair in oci_genai_api_key:OCI_GENAI_API_KEY oci_genai_endpoint:OCI_GENAI_ENDPOINT \
+  llm_model:LLM_MODEL tavily_api_key:TAVILY_API_KEY; do
+  value=$(imds "metadata/${pair%%:*}" || true)
+  if [[ -n $value ]]; then
+    fda_env_set "$ENV_FILE" "${pair#*:}" "$value"
+    echo "fda-firstboot: ${pair#*:} set from instance metadata"
+  fi
+done
+
+mkdir -p /var/lib/fda
+echo "$instance_id" >"$marker"

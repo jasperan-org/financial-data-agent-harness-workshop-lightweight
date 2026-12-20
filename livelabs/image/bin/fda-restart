@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# fda-restart — restarts the database, backend, chat UI and JupyterLab in
+# dependency order, then waits for all of them to answer.
+set -Eeuo pipefail
+# shellcheck source=fda-lib.sh
+. /usr/local/lib/fda/fda-lib.sh
+
+fda_systemctl restart "${FDA_SERVICES[@]}"
+exec /usr/local/bin/fda-status --wait 300

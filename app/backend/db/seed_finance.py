@@ -358,7 +358,8 @@ def _build_seed():
         branch = random.choice(BRANCHES)
         acc_type = random.choice(ACCOUNT_TYPES)
         opened = now - _dt.timedelta(days=random.randint(60, 3650))
-        accounts.append((200 + extra, cid, branch[0], acc_type,
+        # Ids 201-250: 1-200 are the one-per-customer accounts above.
+        accounts.append((201 + extra, cid, branch[0], acc_type,
                          random.choice(CURRENCIES),
                          random.randint(15_000, 900_000) * 100, opened, "ACTIVE"))
     account_branch = {a[0]: a[2] for a in accounts}       # account_id -> branch_id
@@ -416,7 +417,7 @@ def _build_seed():
                 m = None
                 amount = random.randint(10_000, 5_000_000)
                 ttype = "DEPOSIT" if random.random() < 0.5 else "WITHDRAWAL"
-            add_txn(acc_id, m if m else None, when, amount, channel, ttype)
+            add_txn(acc_id, m[0] if m else None, when, amount, channel, ttype)
 
     # ---------- Fraud patterns (deliberately seeded AML signals) ------------
     # 1. STRUCTURING — several cash deposits just under the $10k CTR threshold

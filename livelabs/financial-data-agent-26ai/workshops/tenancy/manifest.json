@@ -1,0 +1,81 @@
+{
+  "workshoptitle": "Build a Memory-Aware Financial Data Agent with Oracle AI Database 26ai",
+  "help": "livelabs-help-db_us@oracle.com",
+  "tutorials": [
+    {
+      "title": "Introduction",
+      "description": "What you build, the architecture, objectives, and prerequisites",
+      "filename": "../../introduction/introduction.md"
+    },
+    {
+      "title": "Get Started",
+      "description": "Get a Free Trial and prepare your tenancy",
+      "filename": "https://livelabs.oracle.com/cdn/common/labs/cloud-login/pre-register-free-tier-account.md"
+    },
+    {
+      "title": "Lab 1: Prepare Setup",
+      "description": "Check quotas, download the ORM stack archive, and prepare the optional LLM key",
+      "filename": "../../prepare-setup/prepare-setup.md"
+    },
+    {
+      "title": "Lab 2: Deploy the Stack",
+      "description": "Create and apply the Resource Manager stack, then open the remote_desktop URL",
+      "filename": "../../deploy-stack/deploy-stack.md"
+    },
+    {
+      "title": "Lab 3: Initialize Environment",
+      "description": "Check the workshop services, configure the LLM key, and open JupyterLab and the chat UI",
+      "filename": "../../initialize-environment/initialize-environment.md"
+    },
+    {
+      "title": "Lab 4: Long-Term Memory with OAMP and the Schema Scanner",
+      "description": "Run the Part 1 setup cells, wire OAMP, and implement TODO 1 (_scan_tables)",
+      "filename": "../../oamp-memory/oamp-memory.md"
+    },
+    {
+      "title": "Lab 5: Hybrid Retrieval with Vector Search, Reranking, and RRF",
+      "description": "Implement TODO 2 (retrieve_knowledge) and TODO 3 (hybrid_rrf_search_memories), then run the three-way probe",
+      "filename": "../../hybrid-retrieval/hybrid-retrieval.md"
+    },
+    {
+      "title": "Lab 6: DBFS Scratchpad and Oracle MLE Compute",
+      "description": "Run the DBFS scratchpad wrapper and the in-database JavaScript exec_js helper",
+      "filename": "../../dbfs-and-mle/dbfs-and-mle.md"
+    },
+    {
+      "title": "Lab 7: Tools, Skills, and the Read-Only SQL Tool",
+      "description": "Understand @register, implement TODO 4 (tool_run_sql), and run the toolset and skill manifest",
+      "filename": "../../tools-and-skills/tools-and-skills.md"
+    },
+    {
+      "title": "Lab 8: The Agent Loop",
+      "description": "Implement TODO 5 (agent_turn) and run the three-turn agent demo",
+      "filename": "../../agent-loop/agent-loop.md"
+    },
+    {
+      "title": "Lab 9: JSON Relational Duality Views",
+      "description": "Implement TODO 7 (tool_get_document) and query nested documents from account_dv and customer_dv",
+      "filename": "../../duality-views/duality-views.md"
+    },
+    {
+      "title": "Lab 10: Tool-Output Offload",
+      "description": "Implement TODO 8 (log_tool) and TODO 9 (tool_fetch_tool_output), then enable the offload agent_turn",
+      "filename": "../../tool-output-offload/tool-output-offload.md"
+    },
+    {
+      "title": "Lab 11: Run the Meridian Bank Chat App",
+      "description": "Open the chat UI, try starter prompts, and map the right-hand context pane to the notebook",
+      "filename": "../../run-app/run-app.md"
+    },
+    {
+      "title": "Environment Cleanup",
+      "description": "Destroy the Resource Manager stack and dispose of all OCI resources created for the workshop",
+      "filename": "https://livelabs.oracle.com/cdn/common/labs/cleanup-stack/cleanup-stack.md"
+    },
+    {
+      "title": "Need Help?",
+      "description": "Solutions to common problems and directions for receiving live help",
+      "filename": "https://livelabs.oracle.com/cdn/common/labs/need-help/need-help-freetier.md"
+    }
+  ]
+}

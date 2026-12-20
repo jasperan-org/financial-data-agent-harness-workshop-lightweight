@@ -684,7 +684,7 @@ def init_tools(agent_conn, memory_client, rerank=None, scratch=None):
         try:
             with _AGENT_CONN.cursor() as cur:
                 cur.execute(
-                    f'SELECT JSON_SERIALIZE(data PRETTY) FROM {DEMO_USER}.{view} '
+                    f'SELECT JSON_SERIALIZE(data RETURNING CLOB PRETTY) FROM {DEMO_USER}.{view} '
                     f"WHERE JSON_VALUE(data, '$._id') = :k",
                     k=int(key) if str(key).isdigit() else key,
                 )
@@ -717,7 +717,7 @@ def init_tools(agent_conn, memory_client, rerank=None, scratch=None):
         denial = _duality_forbid_check(view)
         if denial:
             return json.dumps({"error": denial})
-        sql = (f"SELECT JSON_SERIALIZE(data) FROM {DEMO_USER}.{view} "
+        sql = (f"SELECT JSON_SERIALIZE(data RETURNING CLOB) FROM {DEMO_USER}.{view} "
                f" WHERE {where} FETCH FIRST :n ROWS ONLY")
         try:
             with _AGENT_CONN.cursor() as cur:

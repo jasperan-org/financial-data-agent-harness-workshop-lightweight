@@ -1,0 +1,19 @@
+[Unit]
+Description=Financial Data Agent workshop - JupyterLab (127.0.0.1:8888, workshop notebooks)
+After=fda-oracle.service fda-firstboot.service
+Wants=fda-oracle.service fda-firstboot.service
+
+[Service]
+User=@APP_USER@
+WorkingDirectory=@WS_DIR@/workshop
+# The notebooks read OCI_GENAI_* and LLM_MODEL from the environment.
+EnvironmentFile=-@WS_DIR@/app/.env
+# Loopback only and token-less: the noVNC desktop browser is the only client.
+ExecStart=/usr/bin/bash -c 'exec @WS_DIR@/.venv/bin/python -m jupyterlab --no-browser --ip=127.0.0.1 --port=8888 --IdentityProvider.token= --ServerApp.root_dir=@WS_DIR@/workshop'
+ExecStartPost=/usr/local/bin/fda-wait-http http://127.0.0.1:8888/lab 120
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target
